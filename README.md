@@ -1,4 +1,4 @@
-# 🚀 Enterprise Credit Risk Scoring & Business Simulation Engine
+# Credit Risk Scoring & Business Simulation Engine
 
 ## 📖 Project Overview
 Proyek ini mengimplementasikan sistem penilaian risiko kredit end-to-end yang mengintegrasikan teknik **Machine Learning** dengan **Economic Logic Simulation**. Sistem ini memprediksi *Probability of Default* (PD) dan mentransformasikannya menjadi *Scorecard* FICO-style untuk mendukung otomatisasi keputusan kredit perbankan.
