@@ -1,49 +1,76 @@
-# Credit Risk Scoring & Business Simulation Engine
+# 🚀 Advanced Credit Risk Scoring & Policy Simulation Engine
 
 ## 📖 Project Overview
-Proyek ini mengimplementasikan sistem penilaian risiko kredit end-to-end yang mengintegrasikan teknik **Machine Learning** dengan **Economic Logic Simulation**. Sistem ini memprediksi *Probability of Default* (PD) dan mentransformasikannya menjadi *Scorecard* FICO-style untuk mendukung otomatisasi keputusan kredit perbankan.
+Proyek ini mengimplementasikan sistem penilaian risiko kredit (*Credit Risk Scoring*) *end-to-end* yang mengintegrasikan teknik **Machine Learning** mutakhir dengan **Economic Logic Simulation**. Sistem ini tidak hanya memprediksi *Probability of Default* (PD), tetapi juga mentransformasikannya menjadi sistem *Scorecard* bergaya FICO untuk mendukung otomatisasi keputusan kredit perbankan secara *real-time*.
 
-## 🎯 Business Questions Answered
-1. **Critical Threshold:** Pada level *Debt-to-Income* (DTI) berapa risiko nasabah mulai tidak terkendali?
-2. **Policy Resilience:** Apakah strategi *down-selling* (restrukturisasi plafon) efektif menurunkan risiko secara signifikan?
-3. **Safety Guardrails:** Bagaimana model merespon kondisi *stress-test* saat nasabah "terbaik" meminta limit di luar kapasitas finansialnya?
+## 🎯 Business Goals & Questions Answered
+Sistem ini dirancang untuk menjawab tantangan strategis perbankan dan manajemen risiko:
+1. **Critical Thresholds:** Pada level rasio hutang terhadap pendapatan (*Debt-to-Income* / DTI) berapakah risiko nasabah mulai tidak terkendali secara eksponensial?
+2. **Policy Resilience (Restrukturisasi):** Apakah strategi *down-selling* (menawarkan plafon pinjaman yang lebih rendah) terbukti secara matematis mampu mengubah nasabah dari status *Decline* (Ditolak) menjadi *Approve* (Disetujui)?
+3. **Safety Guardrails (Over-leverage):** Bagaimana ketegasan model merespons kondisi *stress-test* ketika nasabah "terbaik" mencoba memaksakan limit pinjaman di luar kapasitas finansialnya?
 
-## 🛠️ Metodologi Teknis Lengkap
+---
 
-### 1. Data Preprocessing & Cleaning
-* **Outlier Mitigation:** Menghapus data biologis anomali (seperti usia > 100 tahun) yang berpotensi menciptakan bias pada pola distribusi umur.
-* **Smart Imputation:** Penanganan *missing values* pada fitur krusial:
-    * `person_emp_length`: Diimputasi menggunakan median untuk menjaga stabilitas data masa kerja.
-    * `loan_int_rate`: Diimputasi berdasarkan rata-rata suku bunga untuk memastikan integritas perhitungan biaya pinjaman.
+## 🛠️  Methodology
+
+### 1. Data Preprocessing & Integrity
+Tahap ini berfokus pada pembersihan *noise* dan memastikan kualitas data sebelum masuk ke model:
+* **Outlier Mitigation:** Menghapus anomali biologis ekstrem (seperti nasabah dengan `person_age` = 144 tahun) yang dapat mendistorsi pola distribusi usia dan riwayat kredit.
+* **Smart Imputation:** Penanganan nilai yang hilang (*missing values*) secara cerdas menggunakan `SimpleImputer`. Pendekatan *median* digunakan untuk fitur yang memiliki *skewness* tinggi seperti `person_emp_length` (masa kerja) dan `loan_int_rate` (suku bunga).
 
 ### 2. Feature Engineering Strategy
-* **Categorical Encoding:** Transformasi fitur kualitatif (`loan_intent`, `home_ownership`, `loan_grade`) menggunakan *One-Hot Encoding* atau *Ordinal Mapping*.
-* **Quantile Binning (Decile Analysis):** Fitur `loan_percent_income` dibagi menjadi 10 kelompok (desil) untuk menangkap hubungan non-linear dan efek eksponensial beban hutang terhadap risiko.
-* **Feature Scaling:** Normalisasi fitur numerik untuk memastikan stabilitas konvergensi algoritma *Gradient Boosting*.
+Rekayasa fitur dilakukan untuk mengekstraksi sinyal risiko maksimum dari data mentah:
+* **Categorical Encoding:** Menggunakan `OneHotEncoder` untuk mentransformasi fitur kualitatif nominal.
+* **Numeric Scaler:** Menggunakan `RobustScaler`
+* * **Missing Values:** Menggunakan `Median` 
+* **Risk Binning (Deciles Analysis):** Mengelompokkan `loan_percent_income` ke dalam 10 bagian (*deciles*) untuk menangkap hubungan non-linear. Hal ini membantu model mengenali titik jenuh (*tipping point*) di mana beban pinjaman merusak probabilitas bayar.
+* **Feature Scaling:** Menstandarkan distribusi data agar model dapat berkonvergensi lebih optimal dan meminimalkan bias pada fitur yang memiliki rentang nominal besar (seperti `person_income`).
 
-### 3. Modeling & Optimization Strategy
-* **Algorithm:** Menggunakan **XGBoost** dan **LightGBM** yang dioptimasi untuk data tabular berskala besar.
-* **Automated Tuning (Optuna):** Menggunakan Bayesian Optimization untuk mencari hyperparameter terbaik (Learning Rate, Tree Depth, Gamma, dll) dalam ruang pencarian yang luas secara efisien.
-* **Imbalance Handling:** Menggunakan parameter `scale_pos_weight` untuk memberikan bobot lebih pada kelas "Default", memastikan model sensitif terhadap sinyal gagal bayar.
+### 3. Modeling Strategy (Algorithm & Imbalance Handling)
+Strategi pemodelan difokuskan pada penggunaan algoritma *Tree-Based Ensembles* yang tangguh terhadap data perbankan:
+* **Algorithm Selection:** Mengevaluasi dan membandingkan *State-of-the-Art Gradient Boosting algorithms*: **XGBoost, LightGBM, dan CatBoost**.
+* **Imbalance Handling:** Mengatasi rasio minoritas kelas *Default* (Gagal Bayar) tanpa membuang data (seperti pada *Undersampling*). Strategi difokuskan pada manipulasi bobot penalti algoritma secara algoritmik menggunakan parameter `scale_pos_weight` dan `class_weight`.
 
-### 4. Evaluation Metrics: The "Gold Standard"
-Model tidak dipilih berdasarkan Akurasi, melainkan metrik yang tahan terhadap ketimpangan data (*Class Imbalance*):
-* **AUPRC (Area Under the Precision-Recall Curve):** **METRIK UTAMA**. Digunakan karena dataset memiliki *imbalance ratio* yang signifikan. AUPRC fokus pada presisi dan *recall* terhadap nasabah gagal bayar tanpa terpengaruh oleh dominasi nasabah lancar.
-* **Recall (Sensitivity):** Memastikan bank meminimalkan kerugian dengan menangkap sebanyak mungkin potensi gagal bayar (*False Negatives* minimal).
-* **ROC-AUC:** Mengukur daya pembeda umum antar kelas.
-* **Average Precision:** Digunakan untuk memvalidasi stabilitas model pada data pengujian.
+### 4. Hyperparameter Tuning (Optuna)
+Untuk mencapai performa maksimal, proyek ini menggunakan **Optuna** (Framework optimasi *Bayesian*):
+* Menggunakan algoritma *Tree-structured Parzen Estimator* (TPE) untuk mencari ruang hiperparameter secara efisien.
+* Memaksimalkan keseimbangan pembagian *node*, *learning rate*, dan regularisasi untuk mencegah *overfitting* pada *training set*.
 
-## 📈 Key Insights & Project Outcomes
+---
 
-### **Model Terbaik (Key Insight)**
-Model final dipilih berdasarkan skor **AUPRC Tertinggi (~0.90)**. Ini menunjukkan model memiliki kemampuan luar biasa dalam mengidentifikasi nasabah berisiko tinggi tanpa terlalu banyak melakukan penolakan salah (*False Alarm*) pada nasabah baik.
+## 📊 Evaluation Matrix: The "Gold Standard"
+Dalam konteks data kredit yang sangat tidak seimbang (*highly imbalanced*), menggunakan metrik *Accuracy* adalah sebuah kesalahan fatal. Proyek ini dievaluasi menggunakan metrik yang sangat ketat:
 
-### **Business Testing Results:**
-* **Unit Test 1 (Down-selling):** Model secara cerdas mendeteksi penurunan risiko saat plafon dipotong 70%, yang dibuktikan dengan kenaikan *Credit Score* secara otomatis.
-* **Unit Test 2 (Stress Test):** Model menunjukkan ketegasan kebijakan dengan mengubah status menjadi *DECLINE* saat nasabah memaksakan beban hutang 5x lipat, meskipun riwayat kredit awalnya bersih.
+* **AUPRC (Area Under the Precision-Recall Curve) - METRIK UTAMA:**
+  Proyek ini menggunakan AUPRC sebagai acuan utama (bukan sekadar ROC-AUC). AUPRC mengukur kemampuan prediktif model yang berfokus **hanya pada kelas minoritas (Macet/Default)**. Model terbaik dalam proyek ini mampu mencapai skor AUPRC **~0.90**, menunjukkan presisi dan *recall* yang sangat konsisten tanpa terdistorsi oleh tingginya populasi nasabah lancar.
+* **Recall (Sensitivity):** Fokus untuk meminimalkan *False Negatives* (nasabah macet yang diprediksi lancar), yang merupakan sumber kerugian terbesar bagi bank.
+* **ROC-AUC:** Digunakan sebagai metrik komplementer untuk melihat kemampuan daya pisah umum model (*discriminative power*).
+
+---
+
+## 📈 Key Insight & Business Simulation (Testing Model Terbaik)
+
+Tahap paling krusial dari proyek ini adalah menguji **Model Terbaik** (Tuned Gradient Boosting) pada kondisi simulasi dunia nyata (*Business Sanity Checks*), bukan sekadar pada data *testing* statis:
+
+1. **Unit Test 1: Simulasi Restrukturisasi (*Down-Selling*)**
+   * **Skenario:** Seorang nasabah secara historis ditolak oleh AI karena risiko gagal bayar yang tinggi.
+   * **Testing:** Plafon pinjaman dipotong secara simulasi sebesar 70%.
+   * **Hasil (Insight):** Model menunjukkan **Intuisi Ekonomi** yang brilian. Secara otomatis, rasio *Debt-to-Income* (DTI) nasabah turun, *Probability of Default* (PD) mengecil, dan *Credit Score* melonjak, mengubah keputusan akhir menjadi *Approve*.
+
+2. **Unit Test 2: Stress Testing (*Over-leverage Prevention*)**
+   * **Skenario:** Profil "Nasabah Sempurna" (Gaji tinggi, riwayat kredit panjang) disimulasikan meminta pinjaman ekstrem hingga 5x lipat dari biasanya.
+   * **Testing:** Validasi apakah AI hanya melihat masa lalu nasabah yang bersih, atau menimbang risiko masa depan.
+   * **Hasil (Insight):** Model langsung merespons dengan lonjakan probabilitas gagal bayar dan menurunkan status menjadi *Decline*. Ini membuktikan model berfungsi sempurna sebagai **Anti-NPL Guardrail** (Penahan Kredit Macet).
+
+3. **Unit Test 3: The Golden Cutoff (Profit Optimization)**
+   * **Skenario:** Mengonversi model prediktif menjadi simulasi moneter dengan memperhitungkan Pendapatan Bunga (Revenue) dan Loss Given Default (LGD) di angka 55%.
+   * **Testing:** Melakukan backtesting pada data uji dengan rentang batas cutoff risiko dari 1% hingga 40%.
+   * **Hasil (Insight):** Model berhasil menemukan titik cutoff optimal yang memaksimalkan Realized Profit, mencegah persetujuan membabi buta sekaligus menghindari penolakan yang terlalu konservatif.
+---
 
 ## 💻 Tech Stack
 * **Language:** Python 3.12+
-* **Core Libraries:** Pandas, NumPy, Scikit-Learn
-* **ML Engines:** XGBoost, LightGBM, Optuna
-* **Visualization:** Seaborn (Custom Risk Palette: Green/Red)
+* **Data Processing & Engineering:** Pandas, NumPy
+* **Machine Learning Engines:** Scikit-Learn, XGBoost, LightGBM, CatBoost
+* **Optimization:** Optuna
+* **Visualization & Analytics:** Seaborn, Matplotlib (Customized Corporate Risk Dashboard)
